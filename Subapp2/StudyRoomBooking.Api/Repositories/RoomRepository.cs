@@ -15,7 +15,10 @@ public class RoomRepository : IRoomRepository
 
   public async Task<List<Room>> GetAllAsync()
   {
-    return await _db.Rooms.ToListAsync();
+    return await _db.Rooms
+    .Include(r => r.Equipments)
+    .OrderBy(r => r.Name)
+    .ToListAsync();
   }
 
   public async Task<List<Room>> GetRoomsByMinCapacity(int people)
@@ -28,6 +31,13 @@ public class RoomRepository : IRoomRepository
   public async Task<Room?> GetByIdAsync(int id)
   {
     return await _db.Rooms.FirstOrDefaultAsync(r => r.Id == id);
+  }
+
+  public async Task<Room?> GetByIdWithEquipmentAsync(int id)
+  {
+    return await _db.Rooms
+    .Include(r => r.Equipments)
+    .FirstOrDefaultAsync(r => r.Id == id);
   }
 
   public async Task AddAsync (Room room)
