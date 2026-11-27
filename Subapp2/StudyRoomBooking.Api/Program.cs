@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using StudyRoomBooking.Api.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
