@@ -32,6 +32,17 @@ public class BookingRepository : IBookingRepository
     .OrderBy(b => b.Date)
     .ToListAsync();
   }
+
+      // Get all bookings belonging to a registered user
+    public async Task<List<Booking>> GetByUserIdAsync(string userId)
+    {
+      return await _db.Bookings
+          .Include(b => b.Room)
+          .Where(b => b.UserId == userId)
+          .OrderBy(b => b.Date)
+          .ThenBy(b => b.StartTime)
+          .ToListAsync();
+    }
   public async Task<Booking?> GetByIdAsync(int id)
   {
     return await _db.Bookings.FirstOrDefaultAsync(b => b.Id == id);

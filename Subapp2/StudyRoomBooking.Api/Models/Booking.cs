@@ -15,6 +15,12 @@ public class Booking: IValidatableObject
   [StringLength(60)]
   public string BookedBy { get; set; } = string.Empty;
 
+  // Link booking to the registered user
+  public string? UserId { get; set; }
+
+  // Navigation property to ApplicationUser
+  public ApplicationUser? User { get; set; }
+
   [Required]
   [DateCannotBeInThePast]
   public DateTime Date { get; set; } = DateTime.Today;

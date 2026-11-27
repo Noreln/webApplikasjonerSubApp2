@@ -14,4 +14,5 @@ public interface IBookingRepository
   Task UpdateAsync(Booking booking);
   Task DeleteAsync(Booking booking);
   Task<int> CountUpcomingByRoomAsync(int roomId);
+  Task<List<Booking>> GetByUserIdAsync(string userId);
 }
