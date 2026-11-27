@@ -2,7 +2,7 @@
 import type { Room } from "../types/Room";
 
 const API_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://localhost:7000";
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5006";
 
 export interface RoomSearch {
   date: string;
