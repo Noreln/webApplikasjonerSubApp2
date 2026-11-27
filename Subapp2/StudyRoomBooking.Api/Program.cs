@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StudyRoomBooking.Api.Models;
 using StudyRoomBooking.Api.Repositories;
-using Microsoft.AspNetCore.Identity;
+using StudyRoomBooking.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +30,26 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Create or update the databse and add example data on startup,
+// so the app works without running "dotnet ef database update" by hand
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<RoomDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    try
+    {
+        await db.Database.MigrateAsync();
+        await SeedData.InitializeAsync(db);
+        logger.LogInformation("Database migrated and seeded.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogCritical(ex, "Failed to migrate or seed the database.");
+        throw;
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
