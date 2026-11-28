@@ -247,3 +247,79 @@ nav a {
 .create-room-section > .container > button:hover {
   background-color: #1d4ed8;
 }
+
+.create-room-form button[type="submit"] {
+  background-color: #198754;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.create-room-form button[type="submit"]:hover {
+  background-color: #146c43;
+}
+
+.create-room-form button[type="submit"]:active {
+  transform: scale(0.98);
+}
+
+.edit-room-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 450px;
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.edit-room-form input,
+.edit-room-form textarea {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+.edit-room-form textarea {
+  min-height: 80px;
+}
+
+.edit-room-form button[type="submit"] {
+  background-color: #198754;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-room-form button[type="submit"]:hover {
+  background-color: #146c43;
+}
+
+.edit-room-form button[type="button"] {
+  background-color: #6c757d;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.edit-room-form button[type="button"]:hover {
+  background-color: #5a6268;
+}
+
+.edit-room-form button[type="button"]:active {
+  transform: scale(0.98);
+}

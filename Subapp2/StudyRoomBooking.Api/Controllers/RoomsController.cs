@@ -67,7 +67,6 @@ public async Task<IActionResult> DeleteRoom(int id)
     return NoContent();
 }
 
-
 [HttpPost]
 public async Task<IActionResult> CreateRoom(CreateRoomRequest request)
 {
@@ -85,4 +84,41 @@ public async Task<IActionResult> CreateRoom(CreateRoomRequest request)
     return Ok(room);
 }
 
+
+[HttpPut("{id}")]
+public async Task<IActionResult> UpdateRoom(
+    int id,
+    UpdateRoomRequest request)
+{
+    var room = await _db.Rooms
+        .FirstOrDefaultAsync(r => r.Id == id);
+
+    if (room == null)
+    {
+        return NotFound("Room not found.");
+    }
+
+    // Prevent reducing capacity below the number
+    // of people in an existing booking.
+    bool hasTooLargeBookings = await _db.Bookings
+        .AnyAsync(b =>
+            b.RoomId == id &&
+            b.People > request.Capacity);
+
+    if (hasTooLargeBookings)
+    {
+        return BadRequest(
+            "Capacity cannot be lower than the number of people in an existing booking."
+        );
+    }
+
+    room.Name = request.Name;
+    room.Capacity = request.Capacity;
+    room.Location = request.Location;
+    room.Description = request.Description;
+
+    await _db.SaveChangesAsync();
+
+    return Ok(room);
+}
 }

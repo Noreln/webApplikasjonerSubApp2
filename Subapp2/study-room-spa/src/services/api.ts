@@ -67,3 +67,22 @@ export async function createRoom(room: NewRoom): Promise<Room> {
   return response.json();
 }
 
+export async function updateRoom(
+  id: number,
+  room: NewRoom
+): Promise<Room> {
+  const response = await fetch(`${API_URL}/api/rooms/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(room),
+  });
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || "Could not update room.");
+  }
+
+  return response.json();
+}
