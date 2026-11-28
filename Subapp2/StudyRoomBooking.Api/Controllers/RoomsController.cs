@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StudyRoomBooking.Api.Models;
+using StudyRoomBooking.Api.DTOs;
 
 namespace StudyRoomBooking.Api.Controllers;
 
@@ -37,6 +38,7 @@ public class RoomsController : ControllerBase
 
         return Ok(availableRooms);
     }
+
     [HttpDelete("{id}")]
 public async Task<IActionResult> DeleteRoom(int id)
 {
@@ -64,4 +66,23 @@ public async Task<IActionResult> DeleteRoom(int id)
 
     return NoContent();
 }
+
+
+[HttpPost]
+public async Task<IActionResult> CreateRoom(CreateRoomRequest request)
+{
+    var room = new Room
+    {
+        Name = request.Name,
+        Capacity = request.Capacity,
+        Location = request.Location,
+        Description = request.Description
+    };
+
+    _db.Rooms.Add(room);
+    await _db.SaveChangesAsync();
+
+    return Ok(room);
+}
+
 }

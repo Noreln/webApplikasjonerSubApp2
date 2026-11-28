@@ -231,3 +231,19 @@ nav a {
     font-size: 25px;
   }
 }
+
+.create-room-section > .container > button {
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.create-room-section > .container > button:hover {
+  background-color: #1d4ed8;
+}

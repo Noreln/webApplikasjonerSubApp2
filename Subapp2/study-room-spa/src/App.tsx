@@ -1,12 +1,13 @@
 
 import { useState } from "react";
+import type { FormEvent } from "react";
 
 import SearchForm from "./components/SearchForm";
 import RoomCard from "./components/RoomCard";
 
-import { searchRooms, deleteRoom } from "./services/api";
+import { searchRooms, deleteRoom, createRoom } from "./services/api";
 
-import type { RoomSearch } from "./services/api";
+import type { NewRoom, RoomSearch } from "./services/api";
 import type { Room } from "./types/Room";
 
 import "./App.css";
@@ -17,6 +18,14 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [deletingRoomId, setDeletingRoomId] = useState<number | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newRoom, setNewRoom] = useState<NewRoom>({
+    name: "",
+    capacity: 1,
+    location: "",
+    description: "",
+  });
+  const [successMessage, setSuccessMessage] = useState("");
 
   async function handleSearch(search: RoomSearch) {
     setLoading(true);
@@ -46,7 +55,8 @@ function App() {
     window.location.href = `/booking?${params.toString()}`;
   }
   
-  async function handleDelete(room: Room) {
+
+async function handleDelete(room: Room) {
   const confirmed = window.confirm(
     `Are you sure you want to delete ${room.name}?`
   );
@@ -75,6 +85,36 @@ function App() {
   }
 }
 
+async function handleCreateRoom(
+  event: FormEvent<HTMLFormElement>
+) {
+  event.preventDefault();
+
+  setError("");
+  setSuccessMessage("");
+
+  try {
+    await createRoom(newRoom);
+
+    setSuccessMessage("Room created successfully!");
+
+    setNewRoom({
+      name: "",
+      capacity: 1,
+      location: "",
+      description: "",
+    });
+
+    setShowCreateForm(false);
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Could not create room."
+    );
+  }
+}
+
   return (
     <>
       <header className="navbar">
@@ -90,51 +130,124 @@ function App() {
         </div>
       </header>
 
-      <main>
-        <SearchForm
-          onSearch={handleSearch}
-          loading={loading}
-        />
 
-        <section className="available-rooms">
-          <div className="container">
-            <h2>Available rooms</h2>
+<main>
+  {/* Create room section */}
+  <section className="create-room-section">
+    <div className="container">
+      <button
+        onClick={() => setShowCreateForm(!showCreateForm)}
+      >
+        {showCreateForm ? "Cancel" : "Create new room"}
+      </button>
 
-            <p className="subtitle">
-              {hasSearched
-                ? "Rooms available for your selected time."
-                : "Search to find rooms available for your study session."}
-            </p>
+      {showCreateForm && (
+        <form onSubmit={handleCreateRoom} className="create-room-form">
+          <h2>Create a new room</h2>
 
-            {loading && (
-              <p>Searching for available rooms...</p>
-            )}
+          <label>Room name</label>
+          <input
+            type="text"
+            required
+            value={newRoom.name}
+            onChange={(e) =>
+              setNewRoom({ ...newRoom, name: e.target.value })
+            }
+          />
 
-            {error && (
-              <p className="error-message">{error}</p>
-            )}
+          <label>Location</label>
+          <input
+            type="text"
+            required
+            value={newRoom.location}
+            onChange={(e) =>
+              setNewRoom({ ...newRoom, location: e.target.value })
+            }
+          />
 
-            {!loading && !error && hasSearched && rooms.length === 0 && (
-              <p className="empty-message">
-                No rooms found for your selected time.
-              </p>
-            )}
+          <label>Capacity</label>
+          <input
+            type="number"
+            min="1"
+            max="12"
+            required
+            value={newRoom.capacity}
+            onChange={(e) =>
+              setNewRoom({
+                ...newRoom,
+                capacity: Number(e.target.value),
+              })
+            }
+          />
 
-            {!loading && rooms.length > 0 && (
-              <div className="room-grid">
-                {rooms.map((room) => (
-                  <RoomCard
-                  key={room.id}
-                  room={room}
-                  onBook={handleBook}
-                  onDelete={handleDelete}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      </main>
+          <label>Description</label>
+          <textarea
+            value={newRoom.description}
+            onChange={(e) =>
+              setNewRoom({
+                ...newRoom,
+                description: e.target.value,
+              })
+            }
+          />
+
+          <button type="submit">Save room</button>
+        </form>
+      )}
+
+      {successMessage && (
+        <p className="success-message">{successMessage}</p>
+      )}
+    </div>
+  </section>
+
+  {/* search form */}
+  <SearchForm
+    onSearch={handleSearch}
+    loading={loading}
+  />
+
+  {/* available rooms section */}
+  <section className="available-rooms">
+    <div className="container">
+      <h2>Available rooms</h2>
+
+      <p className="subtitle">
+        {hasSearched
+          ? "Rooms available for your selected time."
+          : "Search to find rooms available for your study session."}
+      </p>
+
+      {loading && (
+        <p>Searching for available rooms...</p>
+      )}
+
+      {error && (
+        <p className="error-message">{error}</p>
+      )}
+
+      {!loading && !error && hasSearched && rooms.length === 0 && (
+        <p className="empty-message">
+          No rooms found for your selected time.
+        </p>
+      )}
+
+      {!loading && rooms.length > 0 && (
+        <div className="room-grid">
+          {rooms.map((room) => (
+            <RoomCard
+              key={room.id}
+              room={room}
+              onBook={handleBook}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</main>
+
 
       <footer className="footer">
         <p>StudyRoom Booking</p>

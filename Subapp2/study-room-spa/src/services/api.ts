@@ -42,3 +42,28 @@ export async function deleteRoom(id: number): Promise<void> {
     throw new Error(message || "Could not delete room.");
   }
 }
+
+export interface NewRoom {
+  name: string;
+  capacity: number;
+  location: string;
+  description: string;
+}
+
+export async function createRoom(room: NewRoom): Promise<Room> {
+  const response = await fetch(`${API_URL}/api/rooms`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(room),
+  });
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || "Could not create room.");
+  }
+
+  return response.json();
+}
+
