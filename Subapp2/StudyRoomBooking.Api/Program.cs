@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StudyRoomBooking.Api.Models;
 using StudyRoomBooking.Api.Repositories;
+using StudyRoomBooking.Api.Services;
 using StudyRoomBooking.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,7 @@ builder.Services.AddDbContext<RoomDbContext>(options =>
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
 builder.Services.AddScoped<IBookingRepository, BookingRepository>();
 builder.Services.AddScoped<IEquipmentRepository, EquipmentRepository>();
+builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
     .AddEntityFrameworkStores<RoomDbContext>();
 builder.Services.AddAuthorization();

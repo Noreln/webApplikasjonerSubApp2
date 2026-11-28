@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using StudyRoomBooking.Api.Validation;
 
 namespace StudyRoomBooking.Api.Models;
 
