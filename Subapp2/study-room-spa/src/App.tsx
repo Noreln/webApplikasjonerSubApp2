@@ -4,7 +4,7 @@ import { useState } from "react";
 import SearchForm from "./components/SearchForm";
 import RoomCard from "./components/RoomCard";
 
-import { searchRooms } from "./services/api";
+import { searchRooms, deleteRoom } from "./services/api";
 
 import type { RoomSearch } from "./services/api";
 import type { Room } from "./types/Room";
@@ -16,6 +16,7 @@ function App() {
   const [hasSearched, setHasSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [deletingRoomId, setDeletingRoomId] = useState<number | null>(null);
 
   async function handleSearch(search: RoomSearch) {
     setLoading(true);
@@ -42,9 +43,37 @@ function App() {
       roomId: room.id.toString(),
     });
 
-    // Replace this with your actual booking page route.
     window.location.href = `/booking?${params.toString()}`;
   }
+  
+  async function handleDelete(room: Room) {
+  const confirmed = window.confirm(
+    `Are you sure you want to delete ${room.name}?`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  setDeletingRoomId(room.id);
+  setError("");
+
+  try {
+    await deleteRoom(room.id);
+
+    setRooms((currentRooms) =>
+      currentRooms.filter((r) => r.id !== room.id)
+    );
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Could not delete room."
+    );
+  } finally {
+    setDeletingRoomId(null);
+  }
+}
 
   return (
     <>
@@ -95,9 +124,10 @@ function App() {
               <div className="room-grid">
                 {rooms.map((room) => (
                   <RoomCard
-                    key={room.id}
-                    room={room}
-                    onBook={handleBook}
+                  key={room.id}
+                  room={room}
+                  onBook={handleBook}
+                  onDelete={handleDelete}
                   />
                 ))}
               </div>

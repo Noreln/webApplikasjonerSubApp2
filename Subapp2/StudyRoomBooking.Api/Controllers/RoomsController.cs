@@ -37,4 +37,31 @@ public class RoomsController : ControllerBase
 
         return Ok(availableRooms);
     }
+    [HttpDelete("{id}")]
+public async Task<IActionResult> DeleteRoom(int id)
+{
+    var room = await _db.Rooms
+        .FirstOrDefaultAsync(r => r.Id == id);
+
+    if (room == null)
+    {
+        return NotFound("Room not found.");
+    }
+
+    // Prevent deletion if the room has bookings
+    bool hasBookings = await _db.Bookings
+        .AnyAsync(b => b.RoomId == id);
+
+    if (hasBookings)
+    {
+        return BadRequest(
+            "This room cannot be deleted because it has bookings."
+        );
+    }
+
+    _db.Rooms.Remove(room);
+    await _db.SaveChangesAsync();
+
+    return NoContent();
+}
 }

@@ -31,3 +31,14 @@ export async function searchRooms(
 
   return response.json();
 }
+
+export async function deleteRoom(id: number): Promise<void> {
+  const response = await fetch(`${API_URL}/api/rooms/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || "Could not delete room.");
+  }
+}

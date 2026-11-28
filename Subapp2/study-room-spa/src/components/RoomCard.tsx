@@ -4,9 +4,10 @@ import type { Room } from "../types/Room";
 interface RoomCardProps {
   room: Room;
   onBook: (room: Room) => void;
+  onDelete: (room: Room) => void;
 }
 
-function RoomCard({ room, onBook }: RoomCardProps) {
+function RoomCard({ room, onBook, onDelete }: RoomCardProps) {
   return (
     <div className="room-card">
       <div className="room-card-body">
@@ -28,6 +29,13 @@ function RoomCard({ room, onBook }: RoomCardProps) {
       <div className="room-card-footer">
         <button onClick={() => onBook(room)}>
           Book room
+        </button>
+
+        <button
+          className="delete-button"
+          onClick={() => onDelete(room)}
+        >
+          Delete room
         </button>
       </div>
     </div>

@@ -106,6 +106,19 @@ nav a {
   background: #194e9e;
 }
 
+.room-card-footer .delete-button {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.room-card-footer .delete-button:hover {
+  background-color: #b02a37;
+}
+
 .search-button button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
