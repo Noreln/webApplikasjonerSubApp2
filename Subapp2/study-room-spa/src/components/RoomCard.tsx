@@ -6,9 +6,10 @@ interface RoomCardProps {
   onBook: (room: Room) => void;
   onDelete: (room: Room) => void;
   onEdit: (room: Room) => void;
+  deletingRoomId: number | null;
 }
 
-function RoomCard({ room, onBook, onDelete, onEdit }: RoomCardProps) {
+function RoomCard({ room, onBook, onDelete, onEdit,deletingRoomId }: RoomCardProps) {
   return (
     <div className="room-card">
       <div className="room-card-body">
@@ -39,8 +40,9 @@ function RoomCard({ room, onBook, onDelete, onEdit }: RoomCardProps) {
         <button
           className="delete-button"
           onClick={() => onDelete(room)}
+          disabled={deletingRoomId === room.id}
         >
-          Delete room
+          {deletingRoomId === room.id ? "Deleting..." :"Delete room"}
         </button>
       </div>
     </div>

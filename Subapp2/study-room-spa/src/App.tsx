@@ -302,6 +302,7 @@ async function handleUpdateRoom(
               onBook={handleBook}
               onDelete={handleDelete}
               onEdit={handleEdit}
+              deletingRoomId={deletingRoomId}
             />
           ))}
         </div>
