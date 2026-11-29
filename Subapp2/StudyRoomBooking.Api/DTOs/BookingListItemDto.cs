@@ -4,6 +4,7 @@ namespace StudyRoomBooking.Api.DTOs;
 public class BookingListItemDto
 {
   public int Id {get; set;}
+  public int RoomId {get; set;}
   public string RoomName {get; set; } = string.Empty;
   public string RoomLocation {get; set; } = string.Empty;
   public DateTime Date {get; set; }

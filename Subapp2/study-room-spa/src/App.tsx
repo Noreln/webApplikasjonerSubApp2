@@ -61,113 +61,115 @@ function App() {
 
     window.location.href = `/booking?${params.toString()}`;
   }
-  
 
-async function handleDelete(room: Room) {
-  const confirmed = window.confirm(
-    `Are you sure you want to delete ${room.name}?`
-  );
 
-  if (!confirmed) {
-    return;
+  async function handleDelete(room: Room) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${room.name}?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingRoomId(room.id);
+    setError("");
+
+    try {
+      await deleteRoom(room.id);
+
+      setRooms((currentRooms) =>
+        currentRooms.filter((r) => r.id !== room.id)
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not delete room."
+      );
+    } finally {
+      setDeletingRoomId(null);
+    }
   }
 
-  setDeletingRoomId(room.id);
-  setError("");
+  async function handleCreateRoom(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
 
-  try {
-    await deleteRoom(room.id);
+    setError("");
+    setSuccessMessage("");
 
-    setRooms((currentRooms) =>
-      currentRooms.filter((r) => r.id !== room.id)
-    );
-  } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Could not delete room."
-    );
-  } finally {
-    setDeletingRoomId(null);
+    try {
+      await createRoom(newRoom);
+
+      setSuccessMessage("Room created successfully!");
+
+      setNewRoom({
+        name: "",
+        capacity: 1,
+        location: "",
+        description: "",
+      });
+
+      setShowCreateForm(false);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not create room."
+      );
+    }
   }
-}
 
-async function handleCreateRoom(
-  event: FormEvent<HTMLFormElement>
-) {
-  event.preventDefault();
+  function handleEdit(room: Room) {
+    setEditingRoom(room);
 
-  setError("");
-  setSuccessMessage("");
-
-  try {
-    await createRoom(newRoom);
-
-    setSuccessMessage("Room created successfully!");
-
-    setNewRoom({
-      name: "",
-      capacity: 1,
-      location: "",
-      description: "",
+    setEditRoomData({
+      name: room.name,
+      capacity: room.capacity,
+      location: room.location,
+      description: room.description ?? "",
     });
 
-    setShowCreateForm(false);
-  } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Could not create room."
-    );
+    setError("");
+    setSuccessMessage("");
   }
-}
 
-function handleEdit(room: Room) {
-  setEditingRoom(room);
+  async function handleUpdateRoom(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
 
-  setEditRoomData({
-    name: room.name,
-    capacity: room.capacity,
-    location: room.location,
-    description: room.description ?? "",
-  });
+    if (!editingRoom) return;
 
-  setError("");
-  setSuccessMessage("");
-}
+    setError("");
+    setSuccessMessage("");
 
-async function handleUpdateRoom(
-  event: FormEvent<HTMLFormElement>
-) {
-  event.preventDefault();
+    try {
+      await updateRoom(
+        editingRoom.id,
+        editRoomData
+      );
 
-  if (!editingRoom) return;
+      setRooms((currentRooms) =>
+        currentRooms.map((room) =>
+          room.id === editingRoom.id
+            ? { ...room, ...editRoomData }
+            : room
+        )
+      );
 
-  setError("");
-  setSuccessMessage("");
-
-  try {
-    const updatedRoom = await updateRoom(
-      editingRoom.id,
-      editRoomData
-    );
-
-    setRooms((currentRooms) =>
-      currentRooms.map((room) =>
-        room.id === updatedRoom.id ? updatedRoom : room
-      )
-    );
-
-    setEditingRoom(null);
-    setSuccessMessage("Room updated successfully!");
-  } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Could not update room."
-    );
+      setEditingRoom(null);
+      setSuccessMessage("Room updated successfully!");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not update room."
+      );
+    }
   }
-}
 
   return (
     <>
@@ -180,204 +182,206 @@ async function handleUpdateRoom(
           <nav>
             <a href="/">Home</a>
             <a href="/my-bookings">My Bookings</a>
+            <a href="/rooms">Rooms</a>
+            <a href="/rooms">Equipment</a>
           </nav>
         </div>
       </header>
 
 
-<main>
-  {editingRoom && (
-  <section className="edit-room-section">
-    <div className="container">
-      <form
-        onSubmit={handleUpdateRoom}
-        className="edit-room-form"
-      >
-        <h2>Edit room: {editingRoom.name}</h2>
+      <main>
+        {editingRoom && (
+          <section className="edit-room-section">
+            <div className="container">
+              <form
+                onSubmit={handleUpdateRoom}
+                className="edit-room-form"
+              >
+                <h2>Edit room: {editingRoom.name}</h2>
 
-        <label>Room name</label>
-        <input
-          type="text"
-          required
-          value={editRoomData.name}
-          onChange={(e) =>
-            setEditRoomData({
-              ...editRoomData,
-              name: e.target.value,
-            })
-          }
+                <label>Room name</label>
+                <input
+                  type="text"
+                  required
+                  value={editRoomData.name}
+                  onChange={(e) =>
+                    setEditRoomData({
+                      ...editRoomData,
+                      name: e.target.value,
+                    })
+                  }
+                />
+
+                <label>Location</label>
+                <input
+                  type="text"
+                  required
+                  value={editRoomData.location}
+                  onChange={(e) =>
+                    setEditRoomData({
+                      ...editRoomData,
+                      location: e.target.value,
+                    })
+                  }
+                />
+
+                <label>Capacity</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="12"
+                  required
+                  value={editRoomData.capacity}
+                  onChange={(e) =>
+                    setEditRoomData({
+                      ...editRoomData,
+                      capacity: Number(e.target.value),
+                    })
+                  }
+                />
+
+                <label>Description</label>
+                <textarea
+                  value={editRoomData.description}
+                  onChange={(e) =>
+                    setEditRoomData({
+                      ...editRoomData,
+                      description: e.target.value,
+                    })
+                  }
+                />
+
+                <button type="submit">
+                  Save changes
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditingRoom(null)}
+                >
+                  Cancel
+                </button>
+              </form>
+            </div>
+          </section>
+        )}
+
+        {/* search form */}
+        <SearchForm
+          onSearch={handleSearch}
+          loading={loading}
         />
 
-        <label>Location</label>
-        <input
-          type="text"
-          required
-          value={editRoomData.location}
-          onChange={(e) =>
-            setEditRoomData({
-              ...editRoomData,
-              location: e.target.value,
-            })
-          }
-        />
+        {/* available rooms section */}
+        <section className="available-rooms">
+          <div className="container">
+            <h2>Available rooms</h2>
 
-        <label>Capacity</label>
-        <input
-          type="number"
-          min="1"
-          max="12"
-          required
-          value={editRoomData.capacity}
-          onChange={(e) =>
-            setEditRoomData({
-              ...editRoomData,
-              capacity: Number(e.target.value),
-            })
-          }
-        />
+            <p className="subtitle">
+              {hasSearched
+                ? "Rooms available for your selected time."
+                : "Search to find rooms available for your study session."}
+            </p>
 
-        <label>Description</label>
-        <textarea
-          value={editRoomData.description}
-          onChange={(e) =>
-            setEditRoomData({
-              ...editRoomData,
-              description: e.target.value,
-            })
-          }
-        />
+            {loading && (
+              <p>Searching for available rooms...</p>
+            )}
 
-        <button type="submit">
-          Save changes
-        </button>
+            {error && (
+              <p className="error-message">{error}</p>
+            )}
 
-        <button
-          type="button"
-          onClick={() => setEditingRoom(null)}
-        >
-          Cancel
-        </button>
-      </form>
-    </div>
-  </section>
-)}
+            {!loading && !error && hasSearched && rooms.length === 0 && (
+              <p className="empty-message">
+                No rooms found for your selected time.
+              </p>
+            )}
 
-  {/* search form */}
-  <SearchForm
-    onSearch={handleSearch}
-    loading={loading}
-  />
+            {!loading && rooms.length > 0 && (
+              <div className="room-grid">
+                {rooms.map((room) => (
+                  <RoomCard
+                    key={room.id}
+                    room={room}
+                    onBook={handleBook}
+                    onDelete={handleDelete}
+                    onEdit={handleEdit}
+                    deletingRoomId={deletingRoomId}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+        {/* Create room section */}
+        <section className="create-room-section">
+          <div className="container">
+            <button
+              onClick={() => setShowCreateForm(!showCreateForm)}
+            >
+              {showCreateForm ? "Cancel" : "Create new room"}
+            </button>
 
-  {/* available rooms section */}
-  <section className="available-rooms">
-    <div className="container">
-      <h2>Available rooms</h2>
+            {showCreateForm && (
+              <form onSubmit={handleCreateRoom} className="create-room-form">
+                <h2>Create a new room</h2>
 
-      <p className="subtitle">
-        {hasSearched
-          ? "Rooms available for your selected time."
-          : "Search to find rooms available for your study session."}
-      </p>
+                <label>Room name</label>
+                <input
+                  type="text"
+                  required
+                  value={newRoom.name}
+                  onChange={(e) =>
+                    setNewRoom({ ...newRoom, name: e.target.value })
+                  }
+                />
 
-      {loading && (
-        <p>Searching for available rooms...</p>
-      )}
+                <label>Location</label>
+                <input
+                  type="text"
+                  required
+                  value={newRoom.location}
+                  onChange={(e) =>
+                    setNewRoom({ ...newRoom, location: e.target.value })
+                  }
+                />
 
-      {error && (
-        <p className="error-message">{error}</p>
-      )}
+                <label>Capacity</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="12"
+                  required
+                  value={newRoom.capacity}
+                  onChange={(e) =>
+                    setNewRoom({
+                      ...newRoom,
+                      capacity: Number(e.target.value),
+                    })
+                  }
+                />
 
-      {!loading && !error && hasSearched && rooms.length === 0 && (
-        <p className="empty-message">
-          No rooms found for your selected time.
-        </p>
-      )}
+                <label>Description</label>
+                <textarea
+                  value={newRoom.description}
+                  onChange={(e) =>
+                    setNewRoom({
+                      ...newRoom,
+                      description: e.target.value,
+                    })
+                  }
+                />
 
-      {!loading && rooms.length > 0 && (
-        <div className="room-grid">
-          {rooms.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              onBook={handleBook}
-              onDelete={handleDelete}
-              onEdit={handleEdit}
-              deletingRoomId={deletingRoomId}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  </section>
-    {/* Create room section */}
-  <section className="create-room-section">
-    <div className="container">
-      <button
-        onClick={() => setShowCreateForm(!showCreateForm)}
-      >
-        {showCreateForm ? "Cancel" : "Create new room"}
-      </button>
+                <button type="submit">Save room</button>
+              </form>
+            )}
 
-      {showCreateForm && (
-        <form onSubmit={handleCreateRoom} className="create-room-form">
-          <h2>Create a new room</h2>
-
-          <label>Room name</label>
-          <input
-            type="text"
-            required
-            value={newRoom.name}
-            onChange={(e) =>
-              setNewRoom({ ...newRoom, name: e.target.value })
-            }
-          />
-
-          <label>Location</label>
-          <input
-            type="text"
-            required
-            value={newRoom.location}
-            onChange={(e) =>
-              setNewRoom({ ...newRoom, location: e.target.value })
-            }
-          />
-
-          <label>Capacity</label>
-          <input
-            type="number"
-            min="1"
-            max="12"
-            required
-            value={newRoom.capacity}
-            onChange={(e) =>
-              setNewRoom({
-                ...newRoom,
-                capacity: Number(e.target.value),
-              })
-            }
-          />
-
-          <label>Description</label>
-          <textarea
-            value={newRoom.description}
-            onChange={(e) =>
-              setNewRoom({
-                ...newRoom,
-                description: e.target.value,
-              })
-            }
-          />
-
-          <button type="submit">Save room</button>
-        </form>
-      )}
-
-      {successMessage && (
-        <p className="success-message">{successMessage}</p>
-      )}
-    </div>
-  </section>
-</main>
+            {successMessage && (
+              <p className="success-message">{successMessage}</p>
+            )}
+          </div>
+        </section>
+      </main>
 
 
       <footer className="footer">

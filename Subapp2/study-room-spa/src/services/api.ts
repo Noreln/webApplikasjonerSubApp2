@@ -22,7 +22,7 @@ export async function searchRooms(
   });
 
   const response = await fetch(
-    `${API_URL}/api/rooms/available?${params.toString()}`
+    `${API_URL}/api/Room/available?${params.toString()}`
   );
 
   if (!response.ok) {
@@ -33,7 +33,7 @@ export async function searchRooms(
 }
 
 export async function deleteRoom(id: number): Promise<void> {
-  const response = await fetch(`${API_URL}/api/rooms/${id}`, {
+  const response = await fetch(`${API_URL}/api/Room/${id}`, {
     method: "DELETE",
   });
 
@@ -51,7 +51,7 @@ export interface NewRoom {
 }
 
 export async function createRoom(room: NewRoom): Promise<Room> {
-  const response = await fetch(`${API_URL}/api/rooms`, {
+  const response = await fetch(`${API_URL}/api/Room`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -70,8 +70,8 @@ export async function createRoom(room: NewRoom): Promise<Room> {
 export async function updateRoom(
   id: number,
   room: NewRoom
-): Promise<Room> {
-  const response = await fetch(`${API_URL}/api/rooms/${id}`, {
+): Promise<void> {
+  const response = await fetch(`${API_URL}/api/Room/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -83,6 +83,4 @@ export async function updateRoom(
     const message = await response.text();
     throw new Error(message || "Could not update room.");
   }
-
-  return response.json();
 }

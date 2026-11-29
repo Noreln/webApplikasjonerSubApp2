@@ -1,106 +1,221 @@
-
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using StudyRoomBooking.Api.Models;
 using StudyRoomBooking.Api.Repositories;
-using System.Security.Claims;
+using StudyRoomBooking.Api.Services;
+using StudyRoomBooking.Api.DTOs;
 
 namespace StudyRoomBooking.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
-public class BookingsController : ControllerBase
+public class BookingController : ControllerBase
 {
     private readonly IBookingRepository _bookingRepository;
-    private readonly RoomDbContext _db;
+    private readonly IBookingService _bookingService;
+    private readonly IRoomRepository _roomRepository;
+    private readonly ILogger<BookingController> _logger;
 
-    public BookingsController(
-        IBookingRepository bookingRepository,
-        RoomDbContext db)
+    public BookingController(
+      IRoomRepository roomRepository,
+      IBookingRepository bookingRepository,
+      IBookingService bookingService,
+      ILogger<BookingController> logger)
     {
+        _roomRepository = roomRepository;
         _bookingRepository = bookingRepository;
-        _db = db;
+        _bookingService = bookingService;
+        _logger = logger;
     }
-
-    // GET: api/bookings/my
-    // Retrieve bookings belonging to the logged-in user
-    [HttpGet("my")]
-    public async Task<IActionResult> GetMyBookings()
+    [HttpGet("mine")]
+    public async Task<IActionResult> MyBookings([FromQuery] string? name)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Detail = "Please enter your name" });
+        }
+        try
+        {
+            var bookings = await _bookingRepository.GetByBookedByAsync(name.Trim());
+            var model = bookings
+            .Select(b => new BookingListItemDto
+            {
+                Id = b.Id,
+                RoomName = b.Room?.Name ?? "Unknown room",
+                RoomLocation = b.Room?.Location ?? "Unknown location",
+                Date = b.Date,
+                StartTime = b.StartTime,
+                EndTime = b.EndTime,
+                People = b.People
+            })
+            .ToList();
 
-        if (userId == null)
-            return Unauthorized();
-
-        var bookings = await _bookingRepository.GetByUserIdAsync(userId);
-
-        return Ok(bookings);
+            return Ok(model);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load bookings for {Name}. ", name);
+            return Problem("Could not load your bookings. Please try again", statusCode: 500);
+        }
     }
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Details(int id)
+    {
+        try
+        {
+            Booking? booking = await _bookingRepository.GetByIdAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+            var model = new BookingFormDto
+            {
+                Id = booking.Id,
+                RoomId = booking.RoomId,
+                BookedBy = booking.BookedBy,
+                Date = booking.Date,
+                StartTime = booking.StartTime,
+                EndTime = booking.EndTime,
+                People = booking.People
+            };
 
-    // POST: api/bookings
-    // Create a booking for the logged-in user
+            return Ok(model);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load booking {BookingId} for editing.", id);
+            return Problem("Could not load the booking", statusCode: 500);
+        }
+    }
+    /// <summary>
+    /// Creates a new booking after checking input and domain rules.
+    /// </summary>
     [HttpPost]
-    public async Task<IActionResult> CreateBooking(Booking booking)
+    public async Task<IActionResult> Create(BookingFormDto model)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        try
+        {
+            Room? room = await _roomRepository.GetByIdAsync(model.RoomId);
+            if (room == null)
+            {
+                return NotFound();
+            }
+            var booking = new Booking
+            {
+                RoomId = model.RoomId,
+                BookedBy = model.BookedBy.Trim(),
+                Date = model.Date,
+                StartTime = model.StartTime,
+                EndTime = model.EndTime,
+                People = model.People
+            };
+            // Domain rules (overlap + capacity) are checked in BookingService
+            var ruleErrors = await _bookingService.ValidateBookingAsync(booking, room);
+            foreach (var error in ruleErrors)
+            {
+                ModelState.AddModelError(error.Field, error.Message);
+            }
+            if (!ModelState.IsValid)
+            {
+                return Conflict(new ValidationProblemDetails(ModelState) { Status = 409 });
+            }
+            await _bookingRepository.AddAsync(booking);
+            _logger.LogInformation("Booking created for room {RoomId} by {BookedBy}.", booking.RoomId, booking.BookedBy);
 
-        if (userId == null)
-            return Unauthorized();
-
-        // Check that the room exists
-        var room = await _db.Rooms
-            .FirstOrDefaultAsync(r => r.Id == booking.RoomId);
-
-        if (room == null)
-            return NotFound("Room not found.");
-
-        // Check that the requested number of people fits
-        if (booking.People > room.Capacity)
-            return BadRequest("The room does not have enough capacity.");
-
-        // Check for overlapping bookings
-        var hasConflict = await _db.Bookings.AnyAsync(b =>
-            b.RoomId == booking.RoomId &&
-            b.Date.Date == booking.Date.Date &&
-            b.StartTime < booking.EndTime &&
-            b.EndTime > booking.StartTime);
-
-        if (hasConflict)
-            return Conflict("The room is already booked during this time.");
-
-        // Set the account ID from the authenticated user.
-        // Never trust a UserId sent by the frontend.
-        booking.UserId = userId;
-        booking.User = null;
-
-        await _bookingRepository.AddAsync(booking);
-
-        return Ok(booking);
+            return CreatedAtAction(nameof(Details), new { id = booking.Id }, new BookingListItemDto
+            {
+                Id = booking.Id,
+                RoomId = booking.RoomId,
+                RoomName = room.Name,
+                RoomLocation = room.Location,
+                Date = booking.Date,
+                StartTime = booking.StartTime,
+                EndTime = booking.EndTime,
+                People = booking.People,
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save booking for room {RoomId}.", model.RoomId);
+            return Problem("Something went wrong while saving your booking. Please try again.", statusCode: 500);
+        }
     }
-
-    // DELETE: api/bookings/5
-    // Cancel only a booking belonging to the logged-in user
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> CancelBooking(int id)
+    /// <summary>
+    /// Saves changes to an existing booking after checking the domain rules.
+    /// </summary>
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Edit(int id, BookingFormDto model)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        try
+        {
+            Booking? booking = await _bookingRepository.GetByIdAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+            // Use the booking's real room, not the roomId posted from the form
+            Room? room = await _roomRepository.GetByIdAsync(booking.RoomId);
+            if (room == null)
+            {
+                return NotFound();
+            }
+            // Update the tracked booking instead of creating a new one
+            booking.BookedBy = model.BookedBy.Trim();
+            booking.Date = model.Date;
+            booking.StartTime = model.StartTime;
+            booking.EndTime = model.EndTime;
+            booking.People = model.People;
 
-        if (userId == null)
-            return Unauthorized();
+            //  exclude this booking from the overlap check
+            var ruleErrors = await _bookingService.ValidateBookingAsync(booking, room, booking.Id);
+            foreach (var error in ruleErrors)
+            {
+                ModelState.AddModelError(error.Field, error.Message);
+            }
+            // Show the form again if a domain rule was broken
+            if (!ModelState.IsValid)
+            {
+                return Conflict(new ValidationProblemDetails(ModelState) { Status = 409 });
+            }
+            await _bookingRepository.UpdateAsync(booking);
+            _logger.LogInformation("Booking {BookingId} updated by {BookedBy}.", booking.Id, booking.BookedBy);
 
-        var booking = await _db.Bookings
-            .FirstOrDefaultAsync(b => b.Id == id);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save booking {BookingId}.", id);
+            return Problem("Something went wrong while saving your changes. Please try again.", statusCode: 500);
 
-        if (booking == null)
-            return NotFound("Booking not found.");
+        }
+    }
+    /// <summary>
+    ///  Shows a confirmation page before a booking is cancelled.
+    /// </summary>/// 
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        try
+        {
+            Booking? booking = await _bookingRepository.GetByIdAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+            //Remember the name before deleting, so we can go back to the user's list.
+            string bookedBy = booking.BookedBy;
 
-        if (booking.UserId != userId)
-            return Forbid();
+            await _bookingRepository.DeleteAsync(booking);
+            _logger.LogInformation("Booking {BookingId} cancelled by {BookedBy}.", id, bookedBy);
 
-        await _bookingRepository.DeleteAsync(booking);
-
-        return NoContent();
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to cancel booking {BookingId}.", id);
+            return Problem("Could not cancel the booking", statusCode: 500);
+        }
     }
 }
+
+
+
