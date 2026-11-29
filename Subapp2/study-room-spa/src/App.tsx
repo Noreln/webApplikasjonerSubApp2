@@ -183,7 +183,7 @@ function App() {
             <a href="/">Home</a>
             <a href="/my-bookings">My Bookings</a>
             <a href="/rooms">Rooms</a>
-            <a href="/rooms">Equipment</a>
+            <a href="/equipment">Equipment</a>
           </nav>
         </div>
       </header>
